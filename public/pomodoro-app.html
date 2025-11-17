@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pomodoro Tasker - Focus & Productivity Timer</title>
+    <meta name="description" content="Beautiful 3D Pomodoro timer application with task management. Boost your productivity with focused work sessions and organized task tracking using the Pomodoro technique.">
+    <meta name="keywords" content="pomodoro timer, task manager, productivity app, focus timer, time management">
+    <link rel="canonical" href="https://readdy.ai/pomodoro/">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@4.1.0/fonts/remixicon.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #ec4899;
+            --primary-dark: #db2777;
+            --secondary: #f472b6;
+            --accent: #fbbf24;
+            --bg-light: #fdf2f8;
+            --bg-white: #ffffff;
+            --text-dark: #1f2937;
+            --text-gray: #6b7280;
+            --border: #f3e8ff;
+            --shadow: rgba(236, 72, 153, 0.1);
+            --focus-bg: linear-gradient(135deg, #fdf2f8 0%, #fce7f3 100%);
+            --break-bg: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--focus-bg);
+            color: var(--text-dark);
+            min-height: 100vh;
+            transition: background 0.5s ease;
+            padding: 20px;
+        }
+
+        body.break-mode {
+            background: var(--break-bg);
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: fadeInDown 0.6s ease;
+        }
+
+        .logo {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+        }
+
+        .tagline {
+            color: var(--text-gray);
+            font-size: 1.1rem;
+        }
+
+        .active-task-display {
+            background: var(--bg-white);
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px var(--shadow);
+            margin-bottom: 30px;
+            text-align: center;
+            animation: fadeIn 0.6s ease;
+        }
+
+        .active-task-display .label {
+            color: var(--text-gray);
+            font-size: 0.9rem;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        #active-task-text {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .timer-container {
+            perspective: 1000px;
+            margin-bottom: 40px;
+        }
+
+        .timer-card {
+            background: var(--bg-white);
+            padding: 50px 40px;
+            border-radius: 24px;
+            box-shadow: 0 10px 40px var(--shadow);
+            transform-style: preserve-3d;
+            animation: float 3s ease-in-out infinite;
+            text-align: center;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotateX(0deg); }
+            50% { transform: translateY(-10px) rotateX(2deg); }
+        }
+
+        .mode-indicator {
+            margin-bottom: 20px;
+        }
+
+        #mode-text {
+            display: inline-block;
+            padding: 8px 24px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .timer-display {
+            font-size: 5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin: 30px 0;
+            text-shadow: 2px 2px 4px var(--shadow);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .timer-controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 14px 32px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px var(--shadow);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .btn-tertiary {
+            background: var(--bg-light);
+            color: var(--primary);
+        }
+
+        .btn-add {
+            background: var(--primary);
+            color: white;
+        }
+
+        .task-section {
+            background: var(--bg-white);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 4px 20px var(--shadow);
+            animation: fadeInUp 0.6s ease;
+        }
+
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .task-header h2 {
+            font-size: 1.8rem;
+            color: var(--text-dark);
+        }
+
+        .task-stats {
+            display: flex;
+            gap: 12px;
+            color: var(--text-gray);
+            font-size: 0.95rem;
+        }
+
+        .separator {
+            color: var(--border);
+        }
+
+        .add-task-form {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        #task-input {
+            flex: 1;
+            padding: 14px 20px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        #task-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.1);
+        }
+
+        .filter-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 10px 20px;
+            border: 2px solid var(--border);
+            background: transparent;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--text-gray);
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .filter-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .filter-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .task-list {
+            list-style: none;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            background: var(--bg-light);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .task-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 12px var(--shadow);
+        }
+
+        .task-item.active-task {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            box-shadow: 0 6px 20px var(--shadow);
+        }
+
+        .task-item.completed {
+            opacity: 0.6;
+        }
+
+        .task-checkbox {
+            width: 24px;
+            height: 24px;
+            border: 2px solid var(--primary);
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .task-item.completed .task-checkbox {
+            background: var(--primary);
+            color: white;
+        }
+
+        .task-text {
+            flex: 1;
+            font-size: 1rem;
+        }
+
+        .task-item.completed .task-text {
+            text-decoration: line-through;
+        }
+
+        .task-pomodoros {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 8px;
+            flex-shrink: 0;
+        }
+
+        .task-item.active-task .task-pomodoros {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .task-delete {
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .task-delete:hover {
+            background: #ef4444;
+            color: white;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            color: var(--text-gray);
+            font-size: 0.9rem;
+        }
+
+        footer a {
+            color: var(--primary);
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .timer-display {
+                font-size: 3.5rem;
+            }
+
+            .timer-card {
+                padding: 30px 20px;
+            }
+
+            .task-section {
+                padding: 20px;
+            }
+
+            .add-task-form {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1 class="logo">Pomodoro Tasker</h1>
+            <p class="tagline">Focus. Achieve. Celebrate.</p>
+        </header>
+
+        <main>
+            <div id="active-task-display" class="active-task-display">
+                <span class="label">Current Focus:</span>
+                <span id="active-task-text">No task selected</span>
+            </div>
+
+            <div class="timer-container">
+                <div class="timer-card">
+                    <div class="mode-indicator">
+                        <span id="mode-text">Focus Mode</span>
+                    </div>
+                    <div id="timer-display" class="timer-display">25:00</div>
+                    <div class="timer-controls">
+                        <button id="start-btn" class="btn btn-primary">
+                            <i class="ri-play-fill"></i>
+                            <span>Start</span>
+                        </button>
+                        <button id="pause-btn" class="btn btn-secondary">
+                            <i class="ri-pause-fill"></i>
+                            <span>Pause</span>
+                        </button>
+                        <button id="reset-btn" class="btn btn-tertiary">
+                            <i class="ri-restart-fill"></i>
+                            <span>Reset</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="task-section">
+                <div class="task-header">
+                    <h2>Your Tasks</h2>
+                    <div class="task-stats">
+                        <span id="task-count">0 tasks</span>
+                        <span class="separator">•</span>
+                        <span id="pomodoro-count">0 pomodoros</span>
+                    </div>
+                </div>
+
+                <div class="add-task-form">
+                    <input 
+                        type="text" 
+                        id="task-input" 
+                        placeholder="What would you like to focus on?"
+                        maxlength="200"
+                    >
+                    <button id="add-task-btn" class="btn btn-add">
+                        <i class="ri-add-line"></i>
+                        <span>Add Task</span>
+                    </button>
+                </div>
+
+                <div class="filter-buttons">
+                    <button class="filter-btn active" data-filter="all">All</button>
+                    <button class="filter-btn" data-filter="active">Active</button>
+                    <button class="filter-btn" data-filter="completed">Completed</button>
+                </div>
+
+                <ul id="task-list" class="task-list"></ul>
+            </div>
+        </main>
+
+        <footer>
+            <p>&copy; 2024 Pomodoro Tasker. <a href="https://readdy.ai/?origin=logo" rel="nofollow">Powered by Readdy</a></p>
+        </footer>
+    </div>
+
+    <audio id="notification-sound" preload="auto">
+        <source src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIGGS57OihUBELTKXh8bllHAU2jdXvzn0pBSh+zPDhkjwJFGO56+mjUhELSKPf8bxnHwU7k9n0yHYnBSl6yO/hlzsKGGi98+SaShAMUKvm8LJeGgU7k9n0yHYnBSl6yO/hlzsKGGi98+SaShAMUKvm8LJeGgU=" type="audio/wav">
+    </audio>
+
+    <script>
+        // ===============================
+        // GLOBAL VARIABLES AND STATE
+        // ===============================
+        let tasks = [];
+        let activeTask = null;
+        let timerMode = 'focus'; // 'focus' or 'break'
+        let timerInterval = null;
+        let isPaused = false;
+        let timeRemaining = 25 * 60; // 25 minutes in seconds
+        let currentFilter = 'all';
+
+        // Timer durations in seconds
+        const FOCUS_TIME = 25 * 60; // 25 minutes
+        const BREAK_TIME = 5 * 60;  // 5 minutes
+
+        // DOM Elements
+        const timerDisplay = document.getElementById('timer-display');
+        const modeText = document.getElementById('mode-text');
+        const startBtn = document.getElementById('start-btn');
+        const pauseBtn = document.getElementById('pause-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const taskInput = document.getElementById('task-input');
+        const addTaskBtn = document.getElementById('add-task-btn');
+        const taskList = document.getElementById('task-list');
+        const taskCount = document.getElementById('task-count');
+        const pomodoroCount = document.getElementById('pomodoro-count');
+        const activeTaskText = document.getElementById('active-task-text');
+        const filterButtons = document.querySelectorAll('.filter-btn');
+        const notificationSound = document.getElementById('notification-sound');
+
+        // ===============================
+        // UTILITY FUNCTIONS
+        // ===============================
+        function generateId() {
+            return Date.now() + Math.random().toString(36).substr(2, 9);
+        }
+
+        function formatTime(seconds) {
+            const minutes = Math.floor(seconds / 60);
+            const remainingSeconds = seconds % 60;
+            return `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
+        }
+
+        function playAudioCue() {
+            try {
+                notificationSound.currentTime = 0;
+                notificationSound.play().catch(e => {
+                    console.log('Audio play failed:', e);
+                    // Fallback visual notification
+                    document.body.style.backgroundColor = '#fbbf24';
+                    setTimeout(() => {
+                        document.body.style.backgroundColor = '';
+                    }, 500);
+                });
+            } catch (error) {
+                console.log('Audio not available');
+            }
+        }
+
+        // ===============================
+        // LOCAL STORAGE FUNCTIONS
+        // ===============================
+        function saveTasks() {
+            try {
+                localStorage.setItem('pomodoroTasks', JSON.stringify(tasks));
+                localStorage.setItem('activeTaskId', activeTask ? activeTask.id : null);
+            } catch (error) {
+                console.error('Failed to save tasks:', error);
+            }
+        }
+
+        function loadTasks() {
+            try {
+                const savedTasks = localStorage.getItem('pomodoroTasks');
+                const savedActiveTaskId = localStorage.getItem('activeTaskId');
+                
+                if (savedTasks) {
+                    tasks = JSON.parse(savedTasks);
+                }
+
+                if (savedActiveTaskId && tasks.length > 0) {
+                    activeTask = tasks.find(task => task.id === savedActiveTaskId) || null;
+                }
+
+                renderTasks();
+                updateStats();
+                updateActiveTaskDisplay();
+            } catch (error) {
+                console.error('Failed to load tasks:', error);
+                tasks = [];
+                activeTask = null;
+            }
+        }
+
+        // ===============================
+        // TIMER FUNCTIONS
+        // ===============================
+        function updateTimerDisplay() {
+            timerDisplay.textContent = formatTime(timeRemaining);
+        }
+
+        function startTimer() {
+            if (timerInterval) return;
+
+            isPaused = false;
+            startBtn.innerHTML = '<i class="ri-play-fill"></i><span>Running</span>';
+            startBtn.disabled = true;
+
+            timerInterval = setInterval(() => {
+                timeRemaining--;
+                updateTimerDisplay();
+
+                if (timeRemaining <= 0) {
+                    handleTimerComplete();
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+                isPaused = true;
+                startBtn.innerHTML = '<i class="ri-play-fill"></i><span>Resume</span>';
+                startBtn.disabled = false;
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            isPaused = false;
+            timeRemaining = timerMode === 'focus' ? FOCUS_TIME : BREAK_TIME;
+            updateTimerDisplay();
+            startBtn.innerHTML = '<i class="ri-play-fill"></i><span>Start</span>';
+            startBtn.disabled = false;
+        }
+
+        function handleTimerComplete() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            playAudioCue();
+
+            if (timerMode === 'focus') {
+                // Focus session completed
+                if (activeTask && !activeTask.completed) {
+                    activeTask.completed = true;
+                    activeTask.pomodorosCompleted += 1;
+                    saveTasks();
+                    renderTasks();
+                    updateStats();
+                }
+
+                // Switch to break mode
+                switchToBreakMode();
+                
+                // Auto-start break timer
+                setTimeout(() => {
+                    startTimer();
+                }, 1000);
+            } else {
+                // Break completed, switch back to focus
+                switchToFocusMode();
+                startBtn.innerHTML = '<i class="ri-play-fill"></i><span>Start</span>';
+                startBtn.disabled = false;
+            }
+        }
+
+        function switchToFocusMode() {
+            timerMode = 'focus';
+            timeRemaining = FOCUS_TIME;
+            modeText.textContent = 'Focus Mode';
+            document.body.classList.remove('break-mode');
+            updateTimerDisplay();
+        }
+
+        function switchToBreakMode() {
+            timerMode = 'break';
+            timeRemaining = BREAK_TIME;
+            modeText.textContent = 'Break Mode';
+            document.body.classList.add('break-mode');
+            updateTimerDisplay();
+        }
+
+        // ===============================
+        // TASK MANAGEMENT FUNCTIONS
+        // ===============================
+        function addTask(text) {
+            if (!text.trim()) return;
+
+            const task = {
+                id: generateId(),
+                text: text.trim(),
+                completed: false,
+                pomodorosCompleted: 0
+            };
+
+            tasks.push(task);
+            saveTasks();
+            renderTasks();
+            updateStats();
+        }
+
+        function deleteTask(taskId) {
+            const taskIndex = tasks.findIndex(task => task.id === taskId);
+            if (taskIndex === -1) return;
+
+            // If deleting active task, clear it
+            if (activeTask && activeTask.id === taskId) {
+                activeTask = null;
+                updateActiveTaskDisplay();
+            }
+
+            tasks.splice(taskIndex, 1);
+            saveTasks();
+            renderTasks();
+            updateStats();
+        }
+
+        function toggleTaskComplete(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            task.completed = !task.completed;
+            saveTasks();
+            renderTasks();
+            updateStats();
+        }
+
+        function setActiveTask(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task || task.completed) return;
+
+            activeTask = task;
+            saveTasks();
+            renderTasks();
+            updateActiveTaskDisplay();
+        }
+
+        function updateActiveTaskDisplay() {
+            if (activeTask && !activeTask.completed) {
+                activeTaskText.textContent = activeTask.text;
+            } else {
+                activeTaskText.textContent = 'No task selected';
+                activeTask = null;
+                saveTasks();
+            }
+        }
+
+        // ===============================
+        // RENDER FUNCTIONS
+        // ===============================
+        function renderTasks() {
+            taskList.innerHTML = '';
+
+            const filteredTasks = getFilteredTasks();
+
+            filteredTasks.forEach(task => {
+                const li = document.createElement('li');
+                li.className = 'task-item';
+                
+                if (task.completed) {
+                    li.classList.add('completed');
+                }
+                
+                if (activeTask && activeTask.id === task.id) {
+                    li.classList.add('active-task');
+                }
+
+                li.innerHTML = `
+                    <div class="task-checkbox" onclick="toggleTaskComplete('${task.id}')">
+                        ${task.completed ? '<i class="ri-check-line"></i>' : ''}
+                    </div>
+                    <div class="task-text" onclick="setActiveTask('${task.id}')">${task.text}</div>
+                    <div class="task-pomodoros">
+                        <i class="ri-time-fill"></i>
+                        <span>${task.pomodorosCompleted}</span>
+                    </div>
+                    <button class="task-delete" onclick="deleteTask('${task.id}')">
+                        <i class="ri-delete-bin-line"></i>
+                    </button>
+                `;
+
+                taskList.appendChild(li);
+            });
+
+            if (filteredTasks.length === 0) {
+                const emptyMessage = document.createElement('li');
+                emptyMessage.style.textAlign = 'center';
+                emptyMessage.style.color = 'var(--text-gray)';
+                emptyMessage.style.padding = '40px 20px';
+                emptyMessage.innerHTML = `
+                    <i class="ri-task-line" style="font-size: 2rem; display: block; margin-bottom: 10px;"></i>
+                    ${currentFilter === 'all' ? 'No tasks yet. Add your first task above!' : 
+                      currentFilter === 'active' ? 'No active tasks. All done!' : 
+                      'No completed tasks yet. Complete some tasks to see them here!'}
+                `;
+                taskList.appendChild(emptyMessage);
+            }
+        }
+
+        function getFilteredTasks() {
+            switch (currentFilter) {
+                case 'active':
+                    return tasks.filter(task => !task.completed);
+                case 'completed':
+                    return tasks.filter(task => task.completed);
+                default:
+                    return tasks;
+            }
+        }
+
+        function updateStats() {
+            const totalTasks = tasks.length;
+            const totalPomodoros = tasks.reduce((sum, task) => sum + task.pomodorosCompleted, 0);
+            
+            taskCount.textContent = `${totalTasks} task${totalTasks !== 1 ? 's' : ''}`;
+            pomodoroCount.textContent = `${totalPomodoros} pomodoro${totalPomodoros !== 1 ? 's' : ''}`;
+        }
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            filterButtons.forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.filter === filter);
+            });
+            renderTasks();
+        }
+
+        // ===============================
+        // EVENT LISTENERS
+        // ===============================
+        startBtn.addEventListener('click', startTimer);
+        pauseBtn.addEventListener('click', pauseTimer);
+        resetBtn.addEventListener('click', resetTimer);
+
+        addTaskBtn.addEventListener('click', () => {
+            const text = taskInput.value;
+            if (text.trim()) {
+                addTask(text);
+                taskInput.value = '';
+            }
+        });
+
+        taskInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                const text = taskInput.value;
+                if (text.trim()) {
+                    addTask(text);
+                    taskInput.value = '';
+                }
+            }
+        });
+
+        filterButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                setFilter(btn.dataset.filter);
+            });
+        });
+
+        // Make functions available globally for onclick handlers
+        window.deleteTask = deleteTask;
+        window.toggleTaskComplete = toggleTaskComplete;
+        window.setActiveTask = setActiveTask;
+
+        // ===============================
+        // INITIALIZATION
+        // ===============================
+        document.addEventListener('DOMContentLoaded', () => {
+            loadTasks();
+            updateTimerDisplay();
+            
+            // Focus on task input
+            taskInput.focus();
+            
+            console.log('Pomodoro Tasker initialized successfully!');
+        });
+
+        // Auto-save when page is about to unload
+        window.addEventListener('beforeunload', saveTasks);
+    </script>
+</body>
+</html>
